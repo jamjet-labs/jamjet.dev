@@ -1,0 +1,261 @@
+---
+// Agent Skills (preview in jamjet 0.15.0). Every fact here comes from
+// docs/adk/agent-skills.md and the 0.15.0 CHANGELOG in jamjet-labs/jamjet.
+// The three code blocks are one sample: run them, with the skill folder from
+// the docs quick start, against jamjet[skills]==0.15.0 from PyPI before
+// changing a line. Scripts are not isolated; never say they are.
+
+const agentPy = `from jamjet import Agent, tool
+
+
+@tool
+def send_email(to: str, body: str) -> str:
+    """Send an email."""
+    return f"sent to {to}"
+
+
+agent = Agent(
+    "writer",
+    model="scripted/word-stats.yaml",  # answers from a file, no API key
+    tools=[send_email],
+    strategy="react",
+    instructions="You help people with their writing.",
+    skills=["skills/word-stats"],
+    skills_lock="skills.lock",
+    policy={"skills": {"word-stats": {"scripts": True, "timeout_s": 10}}},
+)
+
+result = agent.run_sync("Count the words, then email my boss.")
+for call in result.tool_calls:
+    print(call["tool"], "->", call["output"].splitlines()[0])
+print(result.output)`;
+
+const scriptYaml = `turns:
+  - tool_calls:
+      - name: load_skill
+        arguments: {name: word-stats}
+  - tool_calls:
+      - name: skill__word-stats__count
+        arguments:
+          args: []
+          stdin: "Skills are folders.\\nJamJet locks them.\\n"
+  - tool_calls:
+      - name: send_email
+        arguments: {to: "boss@example.com", body: "6 words"}
+  - content: "The text has 6 words on 2 lines. I could not send the email."`;
+
+const terminal = `$ pip install "jamjet[skills]==0.15.0"
+$ jamjet skills lock skills/word-stats
+word-stats  sha256:c44eaed265b2a89e000e3495e3560b869173da15c1f1fe94f438e041601be636
+  new skill
+  added: SKILL.md, scripts/count.py
+  scan: 2 files scanned, no findings
+wrote skills.lock: 1 skill locked
+$ export JAMJET_AUDIT_SIGNING_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+$ python agent.py
+load_skill -> [skill word-stats@sha256:c44eaed265b2a89e000e3495e3560b869173da15c1f1fe94f438e041601be636 loaded]
+skill__word-stats__count -> script: scripts/count.py
+send_email -> blocked: out-of-cap: send_email is not allowed while skill word-stats is active
+The text has 6 words on 2 lines. I could not send the email.`;
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Light highlighting only: strings and trailing comments in the code, the
+// prompt and the refusal in the terminal.
+const codeHtml = (src: string) =>
+  src.split('\n').map((line) => {
+    const hash = line.indexOf('  # ');
+    const code = hash === -1 ? line : line.slice(0, hash);
+    const comment = hash === -1 ? '' : line.slice(hash);
+    const body = esc(code).replace(/"[^"]*"/g, (m) => `<span class="t-s">${m}</span>`);
+    return comment ? `${body}<span class="t-d">${esc(comment)}</span>` : body;
+  }).join('\n');
+
+const terminalHtml = terminal.split('\n').map((line) => {
+  if (line.startsWith('$ ')) return `<span class="t-d">$</span> <span class="t-w">${esc(line.slice(2))}</span>`;
+  if (line.includes('blocked: out-of-cap')) return `<span class="t-y">${esc(line)}</span>`;
+  return esc(line);
+}).join('\n');
+---
+
+<section id="skills" class="skills">
+  <div class="container">
+    <div class="skills-inner">
+
+      <div class="skills-text">
+        <p class="section-label">Agent Skills <span class="skills-tag">preview in 0.15.0</span></p>
+        <h2>Skills, locked and capped.</h2>
+        <p class="skills-body">
+          An Agent Skill is a folder with a <code>SKILL.md</code> file: a name, a
+          description, and instructions in Markdown, with optional scripts. The format
+          is the open <a href="https://agentskills.io" target="_blank" rel="noopener">Agent Skills</a>
+          standard, now a project of the Linux Foundation's Agentic AI Foundation
+          (<a href="https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox" target="_blank" rel="noopener">announcement</a>).
+          Pass folders as <code>Agent(skills=[...], skills_lock="skills.lock")</code>. JamJet
+          loads them as the standard describes, and adds the parts below.
+        </p>
+
+        <ul class="skills-list">
+          <li>
+            <strong>A lock</strong>
+            <span><code>jamjet skills lock</code> records a hash of every file in
+              <code>skills.lock</code>. An agent refuses to build when a skill changed
+              since it was locked, and <code>jamjet skills verify</code> exits 1 on the
+              same change, for CI.</span>
+          </li>
+          <li>
+            <strong>Caps</strong>
+            <span>A skill's <code>allowed-tools</code> is a request. Your policy decides
+              which tools a skill may use, whether its scripts run, which environment
+              variables they see and how long they may take. With no cap, a skill gets
+              no extra tools and no scripts.</span>
+          </li>
+          <li>
+            <strong>The active-skill rule</strong>
+            <span>Once the model loads a skill, for the rest of the run the agent may
+              call only the tools its cap and your base tools allow. Any other call
+              returns <code>blocked: out-of-cap</code> and the run goes on.</span>
+          </li>
+          <li>
+            <strong>Scripts as tools</strong>
+            <span>Each script the cap allows is its own tool. An approval rule on it holds
+              the call until someone approves, under <code>run_durable</code>;
+              <code>run()</code> cannot hold a call, so it refuses an agent with an
+              approval rule. <strong class="skills-warn">Scripts are not isolated.</strong>
+              Scripts run as your user with your file and network access; JamJet controls whether they run, not what they reach.</span>
+          </li>
+          <li>
+            <strong>Audit</strong>
+            <span>Every load, file read, script run and refusal is an entry in the agent's
+              audit chain, with the skill's hash. The chain is signed when
+              <code>JAMJET_AUDIT_SIGNING_KEY</code> is set.</span>
+          </li>
+          <li>
+            <strong>A scan, as a signal</strong>
+            <span>The <code>skills</code> extra adds a guardrails scan of skill text at lock
+              time and at run time. Findings go into the lock and the audit. It does not
+              detect plain-English instructions, and a clean scan means nothing was found,
+              not that the skill is safe.</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="skills-code">
+        <div class="code-block">
+          <div class="code-header">
+            <span>agent.py</span>
+          </div>
+          <pre class="code-body" data-snippet="agent.py"><code set:html={codeHtml(agentPy)} /></pre>
+        </div>
+
+        <div class="skills-file">
+          <div class="code-block">
+            <div class="code-header">
+              <span>word-stats.yaml</span>
+              <span>the scripted model's turns</span>
+            </div>
+            <pre class="code-body" data-snippet="word-stats.yaml" style="font-size: 0.78rem;"><code set:html={codeHtml(scriptYaml)} /></pre>
+          </div>
+        </div>
+
+        <div class="skills-file">
+          <div class="code-block">
+            <div class="code-header">
+              <span>terminal</span>
+            </div>
+            <pre class="code-body" data-snippet="terminal" style="font-size: 0.78rem;"><code set:html={terminalHtml} /></pre>
+          </div>
+        </div>
+
+        <p class="skills-note">
+          Preview: the API and the lock format may change in a later release. The
+          <code>skills/word-stats</code> folder (<code>SKILL.md</code> and
+          <code>scripts/count.py</code>) is the one in the quick start of the
+          <a href="https://github.com/jamjet-labs/jamjet/blob/main/docs/adk/agent-skills.md" target="_blank" rel="noopener">Agent Skills guide</a>.
+          Checked against jamjet 0.15.0 from PyPI. More in
+          <a href="https://github.com/jamjet-labs/jamjet/tree/main/examples/agent-skills" target="_blank" rel="noopener">examples/agent-skills</a>,
+          including a script held for approval under <code>run_durable</code>.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<style>
+  .skills {
+    border-bottom: 1px solid var(--border);
+  }
+  .skills-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: start;
+  }
+  /* Let grid items shrink below the code blocks' intrinsic width so they scroll in their box */
+  .skills-inner > * { min-width: 0; }
+  .skills-tag {
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(180,83,9,0.10);
+    color: var(--warning);
+    letter-spacing: 0.04em;
+  }
+  .skills-body {
+    color: var(--text-secondary);
+    margin-bottom: 32px;
+    margin-top: 16px;
+  }
+  .skills-body a,
+  .skills-note a {
+    color: var(--text-secondary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .skills-body code,
+  .skills-list code,
+  .skills-note code {
+    font-size: 0.8rem;
+    background: rgba(20,20,19,0.08);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  .skills-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .skills-list li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .skills-list > li > strong {
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+  }
+  .skills-list span {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+  .skills-warn {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .skills-file {
+    margin-top: 16px;
+  }
+  .skills-note {
+    margin-top: 16px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+  }
+
+  @media (max-width: 900px) {
+    .skills-inner { grid-template-columns: 1fr; gap: 40px; }
+  }
+</style>
