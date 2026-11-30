@@ -58,6 +58,8 @@ skill__word-stats__count -> script: scripts/count.py
 send_email -> blocked: out-of-cap: send_email is not allowed while skill word-stats is active
 The text has 6 words on 2 lines. I could not send the email.`;
 
+// Cloudflare rewrites anything that looks like an email address unless it
+// sits inside email_off comments, which would change the YAML on the live page.
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // Light highlighting only: strings and trailing comments in the code, the
@@ -154,7 +156,7 @@ const terminalHtml = terminal.split('\n').map((line) => {
               <span>word-stats.yaml</span>
               <span>the scripted model's turns</span>
             </div>
-            <pre class="code-body" data-snippet="word-stats.yaml" style="font-size: 0.78rem;"><code set:html={codeHtml(scriptYaml)} /></pre>
+            <pre class="code-body" data-snippet="word-stats.yaml" style="font-size: 0.78rem;"><code set:html={`<!--email_off-->${codeHtml(scriptYaml)}<!--/email_off-->`} /></pre>
           </div>
         </div>
 
