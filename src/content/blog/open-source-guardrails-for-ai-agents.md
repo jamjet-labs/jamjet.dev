@@ -127,7 +127,7 @@ If your app also needs to judge what a message means, pair them with a model-bas
 | `encoded-content` | some instructions and credentials hidden with base64 or hex |
 | `url-exfiltration` | suspicious URLs that may send data out |
 | `secrets` | API keys, tokens and private keys in supported formats |
-| `pii` | emails, card numbers, US SSNs, phone numbers |
+| `pii` | emails, card numbers, US SSNs, North American phone numbers |
 | `template-integrity` | text pretending to be a system message or another conversation turn |
 | `confusables` | lookalike letters from different writing systems |
 | `script-constraint` | characters from writing systems you have not allowed |
