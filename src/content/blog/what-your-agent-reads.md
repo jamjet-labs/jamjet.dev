@@ -13,9 +13,9 @@ The prompt injection reports of 2026 have one thing in common. The user did not 
 - [Google](https://blog.google/security/prompt-injections-web/) searched Common Crawl for injection text on public web pages. It says most detections were benign. The malicious category grew 32% in relative terms between November 2025 and February 2026.
 - [Forcepoint](https://www.forcepoint.com/blog/x-labs/indirect-prompt-injection-payloads) published ten payloads it found on live sites. They sat in HTML comments, in elements styled `display:none`, in a meta tag and, in one case, in plain view.
 - [Comment and Control](https://oddguan.com/blog/comment-and-control-prompt-injection-credential-theft-claude-code-gemini-cli-github-copilot/) showed three coding agents on GitHub giving up their credentials. The instruction was in a pull request title for the first, in an issue and its comments for the second, and in an HTML comment inside an issue body for the third.
-- [Tenet](https://tenetsecurity.ai/blog/agentjacking-coding-agents-with-fake-sentry-errors/) posted a crafted error report to Sentry. Coding agents that read it through the Sentry MCP server ran the command it suggested.
+- [Tenet](https://tenetsecurity.ai/blog/agentjacking-coding-agents-with-fake-sentry-errors/) posted a crafted error report to Sentry. Tenet reports that coding agents reading it through the Sentry MCP server ran the command it suggested.
 
-Keep the scale in mind. Much of this is payloads found on pages, and demonstrations by researchers. [Kaspersky's review](https://www.kaspersky.com/blog/ai-agents-under-attack-2026-incidents/56169/) of this year's incidents says confirmed compromises by these routes are still scarce.
+Keep the scale in mind. Much of this is payloads found on pages, and demonstrations by researchers. [Kaspersky's review](https://www.kaspersky.com/blog/ai-agents-under-attack-2026-incidents/56169/) of this year's incidents says confirmed compromises through instructions planted on web pages are still scarce.
 
 The route is the same in every report. The text reaches the agent as a page, an issue, a log line or a tool result. Unless something in between treats it differently, the model reads it the way it reads the user's request.
 
@@ -56,7 +56,7 @@ Outside a chat there is one call for each place:
 | arguments the model wrote, before the tool runs | `guard.tool_call(name, arguments)` |
 | the reply | `guard.output(text)` |
 
-Each returns the text to use, or raises `Blocked`.
+Each returns what to use next, the text or the arguments, or raises `Blocked`.
 
 ## The reported wording, run through it
 
