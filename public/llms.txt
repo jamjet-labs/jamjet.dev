@@ -14,6 +14,7 @@ JamJet is not a replacement for your agent framework. It is a runtime that sits 
 - Java runtime repo: [jamjet-labs/jamjet-runtime-java](https://github.com/jamjet-labs/jamjet-runtime-java)
 - Spring repo: [jamjet-labs/jamjet-spring](https://github.com/jamjet-labs/jamjet-spring)
 - PyPI: [jamjet](https://pypi.org/project/jamjet/) (`pip install jamjet`)
+- Guardrails library: [jamjet-guardrails](https://pypi.org/project/jamjet-guardrails/) (`pip install jamjet-guardrails`), repo [jamjet-labs/jamjet-guardrails](https://github.com/jamjet-labs/jamjet-guardrails). Python, no dependencies, no model download. It matches patterns and does not read meaning.
 - Maven Central group: `dev.jamjet`
 - crates.io: [jamjet-engram](https://crates.io/crates/jamjet-engram), [jamjet-engram-server](https://crates.io/crates/jamjet-engram-server)
 - Container registry: [ghcr.io/jamjet-labs/engram-server](https://ghcr.io/jamjet-labs/engram-server)
@@ -91,6 +92,9 @@ JamJet is not a replacement for your agent framework. It is a runtime that sits 
 - [OAuth federation for agent auth](https://jamjet.dev/blog/oauth-federation-agent-auth)
 - [Incremental streaming + tiebreaker](https://jamjet.dev/blog/incremental-streaming-tiebreaker): coordinator routing internals
 - [How to choose an AI agent framework (2026)](https://jamjet.dev/blog/how-to-choose-ai-agent-framework-2026)
+- [What your agent reads is not what your user typed](https://jamjet.dev/blog/what-your-agent-reads/): wording from 2026 prompt injection reports run through jamjet-guardrails 0.6.2, with what passed
+- [Open-source guardrails for AI agents, in a few lines of Python](https://jamjet.dev/blog/open-source-guardrails-for-ai-agents/): hidden instructions, leaked keys and image URLs that carry data
+- [A guardrails library that publishes its misses](https://jamjet.dev/blog/guardrails-that-publish-their-misses/): precision and recall per check, with the wrong decisions named
 
 ## Quick start
 
