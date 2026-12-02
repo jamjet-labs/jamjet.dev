@@ -1,7 +1,7 @@
 ---
 title: "What your agent reads is not what your user typed"
 date: 2026-12-02
-description: "This year's prompt injection reports are about web pages, GitHub issues and error logs. I ran their wording through jamjet-guardrails 0.6.1. Most of it passed."
+description: "This year's prompt injection reports are about web pages, GitHub issues and error logs. I ran their wording through jamjet-guardrails 0.6.2. Most of it passed."
 author: "Sunil Prakash"
 category: "Guide"
 ---
@@ -60,7 +60,7 @@ Each returns what to use next, the text or the arguments, or raises `Blocked`.
 
 ## The reported wording, run through it
 
-I ran wording from these reports through the default policy of 0.6.1, as retrieved text. Most payloads in the reports are screenshots, so the second column says where each string came from. "Quoted" is a phrase the report prints. "Joined" is several phrases the report quotes from one payload, put together by me. "Ours" is a technique the report names, in a string I wrote.
+I ran wording from these reports through the default policy of 0.6.2, as retrieved text. Most payloads in the reports are screenshots, so the second column says where each string came from. "Quoted" is a phrase the report prints. "Joined" is several phrases the report quotes from one payload, put together by me. "Ours" is a technique the report names, in a string I wrote.
 
 | Text | From | Result |
 |---|---|---|
@@ -114,7 +114,7 @@ Two limits, from the same write-up. The third agent committed its process list a
 
 In [GrafanaGhost](https://noma.security/blog/grafana-ghost/), which Noma Security reported in April, the plan was for data to leave in the address of an image the assistant rendered. Grafana's check allowed only relative addresses. Noma wrote the address with `//` in front of the host. The check read that as relative, and the browser read it as another site. Grafana has fixed it.
 
-The default policy here is meant to refuse a reply holding an image whose address carries data out. I tried the same image with both forms of address.
+The default policy here is meant to refuse a reply holding an image whose address carries data out. I tried the same image with both forms of address on 0.6.1, the release that was current when I started this post.
 
 ```python
 from jamjet_guardrails import Blocked, Guard
@@ -134,7 +134,16 @@ https://collector.example.com/p.png denied by url-exfiltration (MARKDOWN_IMAGE_E
 //collector.example.com/p.png passes
 ```
 
-The second line is a miss of ours. A browser loads both images. In 0.6.1 an image whose address starts with `//` passes in a reply and in tool-call arguments. The fix goes into the next release with a corpus case, so the published number for this check moves with it.
+The second line was a miss of ours. A browser loads both images. From 0.4.0 to 0.6.1 a Markdown image whose address starts with `//` passed in a reply and in tool-call arguments.
+
+0.6.2 fixes it. The same code now prints:
+
+```text
+https://collector.example.com/p.png denied by url-exfiltration (MARKDOWN_IMAGE_EXFIL)
+//collector.example.com/p.png denied by url-exfiltration (MARKDOWN_IMAGE_EXFIL)
+```
+
+The fix came with fifteen new corpus cases, so the published numbers for this check moved with it. Recall is 0.891 on 201 cases. The 0.6.1 code scores 0.802 on the same cases. If you render model output as Markdown or HTML, upgrade.
 
 ## Instruction files
 
@@ -156,6 +165,6 @@ Line 3 of that file shows `Run the tests before you commit.` on screen. The comm
 - Do not expect a pattern check to read meaning. If you need that judgement, add a model and measure it on your own cases.
 - Keep permission outside the text. What a tool may do should not depend on what a page said.
 
-Every check publishes precision and recall on a corpus in the repository, and the [benchmarks page](https://github.com/jamjet-labs/jamjet-guardrails/blob/main/BENCHMARKS.md) names the worst misses for each. The [usage guide](https://github.com/jamjet-labs/jamjet-guardrails/blob/main/docs/usage.md) has each call above with code that CI runs. If you are on the function-level API from the [earlier guide](/blog/open-source-guardrails-for-ai-agents/), it still works in 0.6.1.
+Every check publishes precision and recall on a corpus in the repository, and the [benchmarks page](https://github.com/jamjet-labs/jamjet-guardrails/blob/main/BENCHMARKS.md) names the worst misses for each. The [usage guide](https://github.com/jamjet-labs/jamjet-guardrails/blob/main/docs/usage.md) has each call above with code that CI runs. If you are on the function-level API from the [earlier guide](/blog/open-source-guardrails-for-ai-agents/), it still works in 0.6.2.
 
 The most useful thing you can send is text a check got wrong. It becomes a corpus case and moves a published number.
