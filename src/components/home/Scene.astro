@@ -1,0 +1,126 @@
+---
+// The ridges, folds and pines are drawn once at build time, then stacked in layers so they can move apart.
+// The scene reports the demo: the sun is the runtime, the birds are the merge that waits.
+let seed = 644;
+function rand() {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+}
+type Point = [number, number];
+function ridge(points: Point[], rough: number): Point[] {
+  const path = [points[0]];
+  function segment([x, y]: Point, [u, v]: Point) {
+    if (u - x < 3.5) {
+      path.push([u, v]);
+      return;
+    }
+    const mid: Point = [(x + u) / 2, (y + v) / 2 + (rand() - .5) * Math.pow(u - x, .74) * rough];
+    segment([x, y], mid);
+    segment(mid, [u, v]);
+  }
+  points.slice(1).forEach((end, i) => segment(points[i], end));
+  return path.map(([x,y]) => [Math.round(x), Math.round(y)]);
+}
+function bank(points: Point[], rough: number, depth = 0) {
+  const edge = ridge(points, rough);
+  const start = edge[0][0], end = edge[edge.length - 1][0];
+  let trees = '';
+  if (depth) for (const [x,y] of edge) {
+    const h = Math.ceil(depth * (.12 + rand() ** 3));
+    const d = Math.ceil(h * .14);
+    trees += `M${x} ${y-h}l${d} ${h+4}h-${d*2}Z`;
+  }
+  return { d: `M${edge.join(' ')}L${end} 680H${start}Z${trees}`, edge };
+}
+const distant = bank([[465,424],[673,280],[720,291],[881,193],[954,244],[1005,215],[1102,282],[1240,180],[1450,274]], 1.4);
+const peak = ridge([[600,393],[792,332],[924,285],[1030,229],[1084,187],[1113,157],[1126,161],[1139,157],[1162,159],[1206,201],[1271,244],[1360,275],[1450,290]], .54);
+const folds = Array.from({length: 142}, () => {
+  const [x,y] = peak[Math.floor(rand()*peak.length)];
+  const len = Math.round(10+rand()*138);
+  const dx = Math.round((x-1138) * .014 * len + (rand()-.53)*len*.43);
+  const w = Math.ceil(rand()*12);
+  return `M${x} ${y+Math.ceil(rand()*16)}l${Math.floor(dx*.37)} ${Math.ceil(len*.4)} 0 -5 ${Math.floor(dx*.63)} ${Math.ceil(len*.6)} -${w} 4Z`;
+});
+const left = bank([[-10,361],[86,398],[174,421],[248,423],[450,496]],1.45,18);
+const middle = bank([[0,473],[272,450],[483,402],[641,413],[845,348],[922,368],[1028,319],[1164,357],[1305,284],[1450,268]],1.35,10);
+const front = bank([[560,522],[840,414],[915,432],[1117,363],[1180,372],[1325,314],[1450,213]],1.15,24);
+const shore = bank([[-10,406],[60,471],[174,493],[448,601],[920,605],[1194,489],[1375,416],[1450,330]],1.5,42);
+const swifts = [[785,161,1.08,8],[844,130,.61,-14],[738,205,.55,-12],[907,126,.54,8],[815,185,.84,18],[872,162,.43,-16],[754,123,.44,12]];
+// Where the birds settle when the visitor refuses.
+const perches = front.edge.filter(([x]) => x > 1090 && x < 1345).filter((_, i, all) => i % Math.floor(all.length / 9) === 2).slice(0, 9).map(([x, y], i) => [x, y - 15 - (i % 3) * 5]);
+---
+<div class="world" data-world data-perches={JSON.stringify(perches)} aria-hidden="true">
+  <svg class="defs" width="0" height="0">
+  <defs>
+    <filter id="deckle" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".31 .18" numOctaves="3" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    {[[200,365,.27],[176,362,.73],[285,442,.6],[358,470,.77],[378,565,.99],[414,628,.96]].map(([start,end,opacity],i) =>
+      <linearGradient gradientUnits="userSpaceOnUse" id={'ink'+i} x1="0" y1={start} x2="0" y2={end}>
+        <stop stop-color="#1f211f" stop-opacity={opacity}/>
+        <stop offset="1" stop-color="#1f211f" stop-opacity="0"/>
+      </linearGradient>
+    )}
+    <linearGradient id="sunlight" x1="0" x2=".1" y1="0" y2="1">
+      <stop stop-color="#cc3720"/><stop offset=".72" stop-color="#db5334"/><stop offset="1" stop-color="#eb8465"/>
+    </linearGradient>
+    <linearGradient id="fog" gradientUnits="userSpaceOnUse" x1="0" x2="1440" y1="0" y2="0"><stop stop-color="white"/><stop offset=".12" stop-color="white" stop-opacity=".12"/><stop offset=".38" stop-color="white" stop-opacity="0"/><stop offset=".66" stop-color="white"/></linearGradient>
+    <mask id="fade" maskUnits="userSpaceOnUse" x="-30" y="-30" width="1500" height="740"><rect x="-30" y="-30" width="1500" height="740" fill="url(#fog)"/></mask>
+    <path id="swift" d="M-21-7Q-6-6 0 1Q8-9 20-11Q8-5 4 3L0 5L-5 1Q-8-3-21-7Z"/>
+  </defs>
+  </svg>
+  <svg class="layer sun" viewBox="0 0 1440 680" preserveAspectRatio="none"><g filter="url(#deckle)"><circle cx="1065" cy="158" r="126" fill="url(#sunlight)"/></g></svg>
+  <svg class="layer" data-depth="2" viewBox="0 0 1440 680" preserveAspectRatio="none">
+    <g filter="url(#deckle)" mask="url(#fade)">
+      <path d={distant.d} fill="url(#ink0)"/>
+      <path d={'M'+peak.join(' ')+'V670H600Z'} fill="#f7f4eb"/>
+      <path d={'M'+peak.join(' ')+'V670H600Z'} fill="url(#ink1)" opacity=".78"/>
+      <path d={folds.join('')} fill="url(#ink1)"/>
+      <path d={folds.slice(0,88).join('')} fill="#fbf8ef" opacity=".58" transform="translate(-5 0)"/>
+    </g>
+  </svg>
+  <svg class="layer" data-depth="4" viewBox="0 0 1440 680" preserveAspectRatio="none">
+    <g filter="url(#deckle)" mask="url(#fade)">
+      <path d={left.d} fill="url(#ink3)"/>
+      <path d={middle.d} fill="url(#ink2)"/>
+    </g>
+  </svg>
+  <canvas class="layer" data-mist></canvas>
+  <svg class="layer" data-depth="6" viewBox="0 0 1440 680" preserveAspectRatio="none">
+    <g filter="url(#deckle)" mask="url(#fade)">
+      <path d={front.d} fill="url(#ink4)"/>
+      <path d={shore.d} fill="url(#ink5)"/>
+    </g>
+  </svg>
+  <svg class="layer flock" viewBox="0 0 1440 680" preserveAspectRatio="none" fill="#292a25">
+    {swifts.map(([x,y,s,r]) => <use href="#swift" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}/>)}
+  </svg>
+  <canvas class="layer" data-sky></canvas>
+</div>
+<script>
+  import { startScene } from './scene';
+  // The site swaps pages without a full load, so start on every arrival and stop the old one.
+  let stop: (() => void) | undefined, shown: Element | null = null;
+  function boot() {
+    const world = document.querySelector('[data-world]');
+    if (world === shown) return;
+    stop?.();
+    shown = world;
+    stop = world ? startScene() : undefined;
+  }
+  document.addEventListener('astro:page-load', boot);
+  boot();
+</script>
+<style>
+  .world { position: relative; width: 100%; height: 100%; overflow: clip; }
+  .defs { position: absolute; }
+  .layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .sun { transition: filter .45s ease-out; }
+  .world[data-mode=stopped] .sun { filter: grayscale(1) brightness(1.25) opacity(.62); transition-duration: .2s; }
+  .world[data-live] .flock { display: none; }
+  .world[data-live] .sun { animation: rise 2.6s cubic-bezier(.16,.8,.3,1) both; }
+  .world[data-live] .layer[data-depth] { will-change: transform; }
+  @keyframes rise { from { transform: translateY(21%); opacity: 0; } 40% { opacity: 1; } to { transform: none; } }
+  @media (min-width: 701px) and (max-width: 900px) { .flock { transform: translate(7%, -10%); } }
+</style>

@@ -1,0 +1,15 @@
+export const links = {
+  docs: 'https://docs.jamjet.dev/en',
+  app: 'https://app.jamjet.dev',
+  source: 'https://github.com/jamjet-labs/jamjet',
+  adk: 'https://adk.jamjet.dev',
+  spec: 'https://agentboundary.jamjet.dev/',
+  videos: 'https://www.youtube.com/playlist?list=PLD5Bg9vUNgik',
+  java: 'https://github.com/jamjet-labs/jamjet-runtime-java',
+  policy: 'https://github.com/jamjet-labs/jamjet-policy',
+  examples: 'https://github.com/jamjet-labs/jamjet/tree/main/examples',
+  a2a: 'https://github.com/jamjet-labs/jamjet-a2a',
+  jvmMemory: 'https://java-ai-memory.dev/',
+  finos: 'https://air-governance-framework.finos.org/mitigations/mi-24_human-in-the-loop-action-approval-gate.html',
+  agt: 'https://github.com/microsoft/agent-governance-toolkit/pull/2473',
+} as const;
