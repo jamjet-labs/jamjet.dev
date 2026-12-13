@@ -1,0 +1,115 @@
+---
+// The receipt the recorder prints once the visitor decides. The same checker as the other directions.
+import { sample } from './sample';
+import { links } from './links';
+interface Props { approved?: boolean }
+const { approved = true } = Astro.props;
+const receipt = await sample(approved);
+const hash = String(receipt.receipt_hash);
+// Each hex digit sets one pair of printed bars, so a different receipt prints differently.
+const bars = Array.from(hash, (digit, i) => {
+  const nibble = parseInt(digit, 16);
+  return `M${i*11} 0h${(nibble >> 2)+1}v48h-${(nibble >> 2)+1}Z M${i*11+5} 0h${(nibble & 3)+1}v48h-${(nibble & 3)+1}Z`;
+});
+---
+<section class="slip" data-proof={approved ? 'approved' : 'refused'} aria-label="Demo receipt" hidden>
+  <p class="aside">Check it yourself. Your browser recomputes the hash. Change the result and it stops matching.</p>
+  <div class="feed">
+    <div class="sheet">
+      <div class="line mast">
+        <h3>Action receipt</h3>
+        <span>Demo</span>
+      </div>
+      <dl>
+        <div class="line"><dt>Tool</dt><dd>github.merge</dd></div>
+        <div class="line"><dt>Policy</dt><dd>require-approval</dd></div>
+        {approved && <div class="line"><dt>Approver</dt><dd>human:visitor</dd></div>}
+        <div class="line"><dt>Result</dt><dd data-result>{approved ? 'success' : 'blocked'}</dd></div>
+        <div class="seal" aria-hidden="true">{approved ? 'Approved' : 'Blocked'}</div>
+      </dl>
+      <div class="digest">
+        <h4>Receipt SHA-256</h4>
+        <code>{hash}</code>
+        <svg aria-hidden="true" viewBox="0 0 704 48" preserveAspectRatio="none" fill="currentColor"><path d={bars.join('')}/></svg>
+      </div>
+      <div class="actions">
+        <button type="button" data-check>Check receipt</button>
+        <button type="button" data-edit><span data-change>Change result</span></button>
+      </div>
+      <div class="verdict">
+        <strong role="status" data-message></strong>
+        <div class="digest">
+          <h4>Browser SHA-256</h4>
+          <code data-calculated></code>
+        </div>
+      </div>
+      <details>
+        <summary>Receipt JSON</summary>
+        <pre><code data-json>{JSON.stringify(receipt, null, 2)}</code></pre>
+      </details>
+      <a class="spec" href={links.spec}>AgentBoundary v0.1 ↗</a>
+      <svg class="edge" viewBox="0 0 48 1" preserveAspectRatio="none" aria-hidden="true">
+        <path d={'M0 0'+'l1 1 1 -1'.repeat(24)+'Z'}/>
+      </svg>
+    </div>
+  </div>
+</section>
+<style>
+  .slip { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 468px); gap: 5%; align-items: start; padding: 0 4% 30px; color: #1b1a16; }
+  .aside { justify-self: end; max-width: 19ch; margin-top: 62px; text-align: right; font: italic 23px/1.32 var(--font-body, 'Times New Roman', serif); letter-spacing: -.01em; color: var(--red, #ad351f); text-wrap: balance; }
+  .feed { filter: drop-shadow(0 16px 14px #201f1824); margin-top: -6px; }
+  .sheet { position: relative; padding: 38px 8% 18px; font-family: var(--mono); background: linear-gradient(#cdc8b9, #fffef7 22px); animation: print .95s cubic-bezier(.2,.72,.2,1) both; }
+  .sheet::before { content: ''; position: absolute; inset: 0; background: url('/home/fibre.svg'); opacity: .12; mix-blend-mode: multiply; pointer-events: none; }
+  /* The slip feeds out from under the recorder. */
+  @keyframes print { from { transform: translateY(-58%); clip-path: inset(58% 0 0 0); } to { transform: none; clip-path: inset(0 0 -14px 0); } }
+  .edge { position: absolute; top: calc(100% - .5px); left: 0; width: 100%; height: 11px; fill: #fffef7; }
+  .line, .actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mast { padding-bottom: 16px; border-bottom: 1.5px dashed #a09e96; }
+  h3 { font: 400 27px/1.2 var(--font-body, 'Times New Roman', serif); letter-spacing: -.035em; }
+  .mast span { font: bold 12px/1.5 var(--mono); padding: 2px 8px; border: 1px solid; border-radius: 3px; color: #5a584e; }
+  dl { position: relative; padding: 16px 0; font-size: 15px; border-bottom: 1.5px dashed #a09e96; }
+  dl .line + .line { margin-top: 8px; }
+  dt, h4, summary, .spec { color: #5a584e; }
+  dd { font-weight: bold; }
+  .seal {
+    position: absolute; left: 31%; top: 50%; padding: 9px 9px 8px; border: 3px solid; border-radius: 5px; outline: 1px solid; outline-offset: -6px;
+    font: bold 17px/1 'Arial Narrow', Arial, sans-serif; letter-spacing: .04em; text-transform: uppercase;
+    color: #1d6b45; opacity: .82; mix-blend-mode: multiply; transform: translateY(-50%) rotate(-9deg); animation: stamp .26s 1s cubic-bezier(.3,1.5,.5,1) both;
+  }
+  [data-proof=refused] .seal { color: #b3341f; }
+  @keyframes stamp { from { opacity: 0; transform: translateY(-50%) rotate(-3deg) scale(1.9); } }
+  .digest { padding: 18px 0; }
+  h4 { font: 500 13px/1.5 var(--mono); margin-bottom: 4px; }
+  .digest code { display: block; max-width: 32ch; overflow-wrap: anywhere; font-size: clamp(12px, 1.1vw, 15px); line-height: 1.45; font-weight: bold; }
+  .digest svg { width: 100%; height: 28px; margin-top: 14px; }
+  .actions { flex-wrap: wrap; }
+  button { min-height: 44px; font: bold 14px/1.3 var(--sans, Arial, sans-serif); }
+  [data-check] { padding: 0 22px; color: #fffdf6; background: #1b1b17; border-radius: 4px; }
+  [data-check]:hover { background: var(--red, #ad351f); }
+  [data-edit] { text-decoration: underline; text-underline-offset: 4px; }
+  .verdict { font: 14px/1.5 var(--sans, Arial, sans-serif); }
+  .verdict strong:not(:empty) { display: block; margin-top: 15px; }
+  .verdict .digest { padding: 8px 0 0; }
+  .verdict .digest:has(code:empty) { display: none; }
+  [data-state=match] .verdict { color: #166038; }
+  [data-state=edited] .verdict, [data-state=mismatch] .verdict { color: #a12916; }
+  :is([data-state=edited], [data-state=mismatch]) dd[data-result] { color: #a12916; background: #fbe3dc; box-shadow: 0 0 0 3px #fbe3dc; }
+  details { margin-top: 14px; border-top: 1.5px dashed #a09e96; }
+  summary { font-size: 13px; padding: 12px 0 6px; }
+  summary:hover, .spec:hover { color: var(--red, #ad351f); }
+  pre { font-size: 12px; padding: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .spec { display: inline-block; font-size: 12px; padding: 8px 0 2px; }
+  @media (max-width: 860px) {
+    .slip { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 3% 22px; }
+    .aside { order: 2; justify-self: start; max-width: none; margin: 30px 0 0; text-align: left; font-size: 19px; }
+    .feed { max-width: 468px; width: 100%; margin-inline: auto; }
+  }
+  @media (max-width: 480px) {
+    .sheet { padding: 30px 6.5% 14px; }
+    dl { font-size: 13.5px; }
+    /* Narrow slips: stamp beside the short Result value, clear of the long policy name. */
+    .seal { left: 21%; top: auto; bottom: 4px; font-size: 13px; padding: 7px 7px 6px; transform: rotate(-9deg); animation-name: stamp-small; }
+    @keyframes stamp-small { from { opacity: 0; transform: rotate(-3deg) scale(1.9); } }
+    .digest code { font-size: clamp(11px, 3.5vw, 14px); }
+  }
+</style>

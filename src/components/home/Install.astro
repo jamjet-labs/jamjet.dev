@@ -1,0 +1,50 @@
+---
+import Glyph from './Glyph.astro';
+---
+<div class="install">
+  <code>pip install jamjet</code>
+  <button type="button" data-js aria-label="Copy install command" title="Copy install command">
+    <span><Glyph name="copy" size={18} /></span>
+    <span hidden><Glyph name="check" size={18} /></span>
+  </button>
+  <span class="copy-note" role="status"></span>
+</div>
+<style>
+  .install { display: inline-flex; align-items: center; white-space: nowrap; position: relative; padding-left: 1.1em; gap: .8em; font-size: 14px; min-height: 46px; }
+  button { display: grid; place-items: center; width: 44px; min-height: 44px; }
+  button:hover { transform: scale(1.1); }
+  .copy-note { position: absolute; right: 0; top: calc(100% + 5px); font: 12px/1.4 var(--mono); background: #fff; color: #111; }
+  .copy-note:not(:empty) { padding: 3px 8px; }
+</style>
+<script>
+  function boot() {
+  for (const el of document.querySelectorAll<HTMLElement>('.install')) {
+    if (el.dataset.wired !== undefined) continue;
+    el.dataset.wired = '';
+    const button = el.querySelector('button')!;
+    const [copy, check] = button.querySelectorAll('span');
+    const note = el.querySelector('.copy-note')!;
+    const code = el.querySelector('code')!;
+    let timer: number;
+    button.addEventListener('click', async () => {
+      clearTimeout(timer);
+      try {
+        await navigator.clipboard.writeText(code.textContent!);
+        copy.hidden = true;
+        check.hidden = false;
+        note.textContent = 'Copied';
+      } catch {
+        window.getSelection()?.selectAllChildren(code);
+        note.textContent = 'Select and copy the command';
+      }
+      timer = window.setTimeout(() => {
+        copy.hidden = false;
+        check.hidden = true;
+        note.textContent = '';
+      }, 2100);
+    });
+  }
+  }
+  document.addEventListener('astro:page-load', boot);
+  boot();
+</script>

@@ -1,0 +1,210 @@
+---
+import Glyph from './Glyph.astro';
+import Slip from './Slip.astro';
+// The trace illustrates the current demo state. It is not telemetry.
+function wave(from: number, to: number) {
+  let d = '';
+  for (let i=from; i<to; i+=4) {
+    const pulse = Math.abs(Math.sin(i * .022) ** 3 + .54 * Math.sin(i * .075));
+    const a = Math.floor(2 + pulse * (8 + 17 * (1 + Math.cos(i * .41)) / 2));
+    d += `M${i} ${50-a}v${2*a}`;
+  }
+  return d;
+}
+---
+<div class="device" id="recorder" data-mode="waiting">
+  <section class="recorder" aria-label="Flight recorder demo">
+    <div class="face">
+      <h2><i></i> Flight recorder</h2>
+      <span>Runtime demo</span>
+      <div class="vent"></div>
+      <button type="button" class="reset" data-js><Glyph name="reset" size={15}/> Reset</button>
+    </div>
+    <div class="tape" aria-hidden="true">
+      <svg viewBox="0 0 1080 100" preserveAspectRatio="none">
+        <defs>
+          <pattern id="grid" patternUnits="userSpaceOnUse" width="36" height="25">
+            <path d="M0 .5H36M.5 0V25" stroke="#fff" stroke-opacity=".08"/>
+          </pattern>
+          <pattern id="ticks" patternUnits="userSpaceOnUse" width="36" height="100">
+            <path d="M1 0v8M10 0v3M19 0v3M28 0v3M1 100v-8M10 100v-3M19 100v-3M28 100v-3" stroke="#fff" stroke-opacity=".26"/>
+          </pattern>
+        </defs>
+        <rect width="1080" height="100" fill="url(#grid)"/>
+        <rect width="1080" height="100" fill="url(#ticks)"/>
+        <g stroke="currentColor" stroke-width="2">
+          <path d={wave(0,352)}/>
+          <path class="before" d={wave(352,510)}/>
+          <path class="after" d={wave(510,640)}/>
+          <path class="future" d={wave(644,1080)}/>
+        </g>
+        <path class="break" d="M352 50H510" fill="none" stroke="#ff7356" stroke-dasharray="4 4" stroke-width="2"/>
+      </svg>
+      <svg class="played" viewBox="0 0 1080 100" preserveAspectRatio="none"><path d={wave(644,1080)} stroke="currentColor" stroke-width="2"/></svg>
+      <span class="needle"><i></i></span>
+    </div>
+    <div class="controls">
+      <div class="tool">
+        <div class="stamp" aria-hidden="true">Held</div>
+        <div>
+          <h3><Glyph name="merge" size={20}/>github.merge</h3>
+          <p role="status" class="status">Waiting for your approval.</p>
+        </div>
+      </div>
+      <div class="keys" data-js>
+        <button type="button" class="crash"><Glyph name="power" size={16}/><span>Crash runtime</span></button>
+        <button type="button" class="refuse">Refuse</button>
+        <button type="button" class="approve">Approve <Glyph name="check" size={16}/></button>
+      </div>
+    </div>
+  </section>
+  <div class="paper">
+    <Slip />
+    <Slip approved={false} />
+  </div>
+</div>
+<script>
+  import { checker } from './checker';
+
+  // The site swaps pages without a full load, so wire the demo on every arrival.
+  function boot() {
+  const found = document.querySelector<HTMLElement>('#recorder');
+  if (!found || found.dataset.wired !== undefined) return;
+  const device: HTMLElement = found;
+  device.dataset.wired = '';
+  const crash = device.querySelector<HTMLButtonElement>('.crash')!;
+  const approve = device.querySelector<HTMLButtonElement>('.approve')!;
+  const refuse = device.querySelector<HTMLButtonElement>('.refuse')!;
+  const reset = device.querySelector<HTMLButtonElement>('.reset')!;
+  const papers = Array.from(device.querySelectorAll<HTMLElement>('[data-proof]'), paper => ({ paper, clear: checker(paper) }));
+
+  const states = {
+    waiting: ['Held', 'Waiting for your approval. Try crashing the runtime first.'],
+    stopped: ['Held', 'Runtime down. Approval still pending.'],
+    restarted: ['Held', 'Restarted. Still waiting for you.'],
+    approved: ['Approved', 'You approved the merge. Run finished.'],
+    refused: ['Blocked', 'You refused. The merge did not run.'],
+  };
+  function setMode(mode: keyof typeof states) {
+    const finished = mode === 'approved' || mode === 'refused';
+    if (mode === 'waiting') delete device.dataset.recovered;
+    if (mode === 'restarted') device.dataset.recovered = '';
+    device.dataset.mode = mode;
+    device.querySelector('.stamp')!.textContent = states[mode][0];
+    device.querySelector('.status')!.textContent = states[mode][1];
+    crash.querySelector('span')!.textContent = mode === 'stopped' ? 'Restart runtime' : 'Crash runtime';
+    crash.hidden = finished;
+    approve.hidden = refuse.hidden = mode === 'stopped' || finished;
+    for (const { paper, clear } of papers) {
+      paper.hidden = mode !== paper.dataset.proof;
+      if (mode === 'waiting') clear();
+      if (!paper.hidden) {
+        paper.querySelector('button')!.focus({preventScroll:true});
+        // Let the visitor watch the run play out, then bring the receipt up. If they have scrolled, leave them there.
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, from = scrollY;
+        setTimeout(() => {
+          if (!paper.hidden && Math.abs(scrollY - from) < 4) paper.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+        }, calm ? 0 : 2400);
+      }
+    }
+  }
+  crash.onclick = () => setMode(device.dataset.mode === 'stopped' ? 'restarted' : 'stopped');
+  approve.onclick = () => setMode('approved');
+  refuse.onclick = () => setMode('refused');
+  reset.onclick = () => setMode('waiting');
+  device.querySelector('.status')!.textContent = states.waiting[1];
+  document.documentElement.dataset.ready = '';
+  }
+  document.addEventListener('astro:page-load', boot);
+  boot();
+</script>
+<style>
+  .device { --light: #f6b754; position: relative; }
+  .recorder {
+    position: relative; z-index: 1; background: #1e1e1b; color: #faf8f1; padding: 0 30px 26px;
+    border: 1px solid #080807; border-radius: 12px; font: 13px var(--mono);
+    box-shadow: inset 0 1px 1px #ffffff45, 0 3px 0 #11110f, 0 14px 25px -16px #10100db0, 0 28px 65px -35px #17151285;
+  }
+  .face, .face h2, .controls, .tool, .tool h3, .keys, button { display: flex; align-items: center; }
+  .face { min-height: 58px; gap: 18px; color: #bab9af; }
+  .face h2 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .13em; color: #f2f0e7; gap: 10px; }
+  .face i { background: #fa674a; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 8px #ff361db3; }
+  .face span { padding-left: 17px; border-left: 1px solid #54544e; font-size: 12px; }
+  .vent { margin-left: auto; width: 62px; height: 15px; transform: skew(-20deg); background: repeating-linear-gradient(90deg,#10100f 0 3px,#363632 3px 4px,transparent 4px 6px); }
+  .reset { gap: 7px; min-height: 42px; font-size: 12px; }
+  .reset:hover { color: white; }
+  .tape { position: relative; background: #121310; color: var(--light); border-radius: 4px; border: 1px solid #080806; box-shadow: 0 1px 0 #3e3e38, inset 0 3px 9px #0009; }
+  .tape svg { width: 100%; height: 90px; }
+  .future { color: #696a61; }
+  .needle { position: absolute; left: 59.3%; width: 2px; top: -3px; bottom: -3px; background: currentColor; box-shadow: 0 0 10px currentColor; }
+  .needle::before, .needle::after { content: ''; position: absolute; left: -5px; top: 0; border: 6px solid transparent; border-top: 7px solid currentColor; }
+  .needle::after { top: auto; bottom: 0; transform: rotate(180deg); }
+  .needle i { position: absolute; width: 32px; height: 32px; top: 50%; left: 50%; margin: -16px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 5px #171813; }
+  .needle i::before { position: absolute; content: ''; inset: 10px 11px; border-inline: 4px solid #191814; }
+  .controls { margin-top: 24px; justify-content: space-between; gap: 20px; }
+  .tool { gap: 18px; }
+  .tool h3 { gap: 9px; font: 500 19px var(--mono); letter-spacing: -.04em; color: inherit; }
+  .status { color: #cac9be; margin-top: 6px; font: 14px/1.4 var(--sans); }
+  .stamp {
+    font: bold 18px/1 'Arial Narrow', sans-serif; letter-spacing: .03em; text-transform: uppercase;
+    padding: 11px 8px; color: var(--light); border: 3px solid; border-radius: 5px;
+    outline: 1px solid; outline-offset: -6px; transform: rotate(-7deg);
+    background-image: url('/home/fibre.svg'); background-blend-mode: multiply; background-color: #24241e;
+  }
+  .keys { gap: 10px; }
+  .keys button { justify-content: center; gap: 9px; min-height: 44px; padding: 0 23px; font: 550 14px var(--sans); border-radius: 5px; border: 1px solid #7f8077; }
+  .keys .approve, [data-mode=stopped] .crash { background: #f5f3ec; color: #1d1d18; border-color: transparent; }
+  .keys .crash { margin-right: 10px; }
+  /* The crash is the first move. Approve takes over once the visitor has seen the request survive. */
+  [data-mode=waiting] .keys .crash { background: #f5f3ec; color: #1d1d18; border-color: transparent; }
+  [data-mode=waiting] .keys .crash :global(svg) { color: #993421; }
+  [data-mode=waiting] .keys .approve { background: none; color: inherit; border-color: #7f8077; }
+  .keys button:hover { box-shadow: 0 0 0 2px #e7e4d6; }
+  .keys .crash :global(svg) { color: #ff876d; }
+  [data-mode=stopped] .keys .crash :global(svg) { color: #993421; }
+  .break { display: none; }
+  [data-mode=stopped] .face i { background: #999; box-shadow: none; }
+  [data-mode=stopped] .before, [data-mode=stopped] .after, [data-recovered] .before { display: none; }
+  [data-mode=stopped] .break, [data-recovered] .break { display: block; }
+  [data-mode=stopped] .break { transform: scaleX(1.25); transform-origin: 352px 50px; }
+  [data-mode=approved] { --light: #87d2a0; }
+  /* The run plays on from the pause: the needle and the trace move together. */
+  .tape .played { position: absolute; inset: 0; clip-path: inset(0 40.7% 0 0); }
+  [data-mode=approved] .played { clip-path: inset(0 2% 0 0); transition: clip-path 1.5s cubic-bezier(.45,.05,.3,1); }
+  [data-mode=approved] .needle { left: 98%; transition: left 1.5s cubic-bezier(.45,.05,.3,1); }
+  .needle i { animation: hold 2.4s ease-in-out infinite; }
+  [data-mode=stopped] .needle i, [data-mode=approved] .needle i, [data-mode=refused] .needle i { animation: none; }
+  @keyframes hold { 50% { box-shadow: 0 0 0 5px #171813, 0 0 0 9px color-mix(in srgb, var(--light) 30%, transparent); } }
+  [data-mode=approved] .needle i::before { inset: 7px 12px 9px 10px; border: solid #191814; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+  [data-mode=refused] { --light: #ff927a; }
+  [data-mode=refused] .needle i::before { border: 0; inset: 10px; background: #191814; }
+  .paper { position: relative; }
+  @media (max-width: 970px) {
+    .controls { align-items: start; flex-direction: column; }
+    .keys { width: 100%; }
+    .keys button { flex: 1; }
+  }
+  @media (max-width: 620px) {
+    .recorder { padding: 0 15px 16px; border-radius: 8px; }
+    .face { min-height: 48px; gap: 10px; }
+    .face h2 { letter-spacing: .05em; gap: 6px; font-size: 10px; }
+    .face span { padding-left: 10px; font-size: 10px; }
+    .reset { margin-left: auto; font-size: 11px; gap: 4px; }
+    .vent { display: none; }
+    .tape svg { height: 65px; }
+    .controls { margin-top: 18px; gap: 15px; }
+    .keys { gap: 7px; }
+    .keys button { flex: auto; padding: 0 6px; font-size: 13px; gap: 5px; white-space: nowrap; }
+    .keys .crash { margin: 0; }
+    .tool { gap: 12px; }
+    .tool h3 { font-size: 16px; }
+    .stamp { font-size: 14px; padding: 10px 7px; }
+    .status { font-size: 13px; }
+  }
+  @media (max-width: 380px) {
+    .keys :global(svg), .reset :global(svg) { display: none; }
+    .face { gap: 6px; }
+    .face h2 { letter-spacing: 0; }
+    .face span { padding-left: 6px; }
+  }
+</style>
