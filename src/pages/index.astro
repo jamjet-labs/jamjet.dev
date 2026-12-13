@@ -93,7 +93,7 @@ const homeLd = {
     <p class="zn-hero-subhead">
       It starts with a runtime that keeps agents alive. When a worker dies, JamJet replays
       the event log and resumes from the failed step: no lost progress, no duplicate side effects.
-      Every action it takes is then policy-checked and signed onto a receipt anyone can verify.
+      Every action it takes is then policy-checked and written to a receipt whose hash anyone can recompute.
     </p>
 
     <figure class="zn-hero-demo">
@@ -105,7 +105,7 @@ const homeLd = {
       <TerminalReplay lines={crashLines} title="jamjet · crash recovery" />
       <p class="zn-hero-demo-note">
         SIGTERM lands on the Analyze step. The scheduler reclaims the lease, restores from the
-        last checkpoint, and the run completes with zero events lost and a signed receipt.
+        last checkpoint, and the run completes with zero events lost and a hashed receipt.
       </p>
     </figure>
 
@@ -177,7 +177,7 @@ const homeLd = {
         </p>
       </li>
       <li class="zn-beat zn-beat-approval">
-        <span class="zn-beat-tag">signed</span>
+        <span class="zn-beat-tag">held</span>
         <Seal verdict="held" size="sm" />
         <strong class="zn-beat-title">A merge to production waited for a human.</strong>
         <p class="zn-beat-line">
@@ -284,7 +284,7 @@ const homeLd = {
         <span class="zn-dropcap">M</span>ost of what breaks an AI agent in the real world isn’t model quality.
         It’s the boring stuff: a worker dies, a tool gets called wrong, a budget runs out,
         an audit team asks what happened. We built JamJet so the dangerous call gets blocked, the crashed run resumes,
-        and every action ends as a signed receipt. You keep LangGraph or CrewAI or whatever already works.
+        and every action ends as a receipt you can check. You keep LangGraph or CrewAI or whatever already works.
       </p>
       <p class="zn-essay-body">
         The runtime sits between your agent and everything it touches. Models, tools, memory,
@@ -383,18 +383,18 @@ const homeLd = {
     <div class="zn-recwrap">
       <MarginNote rotate={-2}>a real run, not a render</MarginNote>
       <Recorder />
-      <aside class="zn-receipt-fly" aria-label="signed action receipt">
+      <aside class="zn-receipt-fly" aria-label="action receipt">
         <span>receipt 0192c8d0-1f2a</span>
         <span>github.merge &middot; repo.merges v2</span>
         <span>approved &middot; sunil &middot; 14:02</span>
-        <span>sig 4d905d&hellip;verified</span>
+        <span>hash 4d905d&hellip;matches</span>
         <Seal verdict="approved" size="sm" />
       </aside>
     </div>
 
     <p class="zn-lede">
       That's one agent run, played back. It read files. It tried to drop a users table: blocked.
-      It crashed mid-analysis: recovered. It asked to merge to production: held for a human, then signed.
+      It crashed mid-analysis: recovered. It asked to merge to production: held for a human, then approved.
       Drag the scrubber: every call is policy-checked, recoverable, and written to a receipt anyone can
       verify, independent of your agent framework.
     </p>

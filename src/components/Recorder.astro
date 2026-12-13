@@ -4,7 +4,7 @@
 
   One dark instrument inset into the warm-paper cover. It plays back a single
   agent run as a scrubbable black box: a node track that crashes and recovers,
-  a tape of tool calls with verdicts, and the signed receipt that materialises
+  a tape of tool calls with verdicts, and the hashed receipt that materialises
   when an approved action is sealed. All state derives from `timeline.ts`.
 
   The whole demo is the interaction: press play, or drag the scrubber.
@@ -439,11 +439,11 @@ const ticks = CUE_TICKS.map((t) => (t / DURATION) * 100);
           if (receiptMeta) {
             receiptMeta.textContent = state.receipt.verified === 'pending'
               ? 'awaiting approval'
-              : 'signed';
+              : 'hashed';
           }
           if (receiptFoot) {
             if (state.receipt.verified === 'verified') {
-              receiptFoot.textContent = '✓ verified · anyone can check';
+              receiptFoot.textContent = '✓ hash matches · anyone can check';
               receiptFoot.className = 'rec-receipt-foot is-verified';
             } else if (state.receipt.verified === 'approved') {
               receiptFoot.textContent = '✓ approved by alex@acme.com';
