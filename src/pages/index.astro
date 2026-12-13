@@ -56,7 +56,7 @@ const homeLd = {
       </div>
     </div>
     <div class="wrap"><Recorder/></div>
-    <p class="wrap fits">Connect it through the Claude Code hook, the MCP shim, or the OpenAI Agents SDK guardrail for Python or TypeScript. There are Python and TypeScript SDKs, a CLI, and Java and Spring integrations. <a href={links.docs}>Read the docs</a></p>
+    <p class="wrap fits"><strong>Keep the agent framework you have.</strong> JamJet sits underneath Claude Code, MCP clients, the OpenAI Agents SDK, LangChain, CrewAI, Google ADK or your own code. There are Python and TypeScript SDKs, a CLI, and Java and Spring integrations. <a href={links.docs}>Read the docs</a></p>
   </section>
 
   <section class="inside wrap" id="inside">
@@ -73,33 +73,52 @@ const homeLd = {
   </section>
 
   <section class="inside wrap">
-    <div class="label"><i></i> A local example</div>
-    <div class="chapter sample">
+    <div class="label"><i></i> What it does</div>
+    <div class="chapter">
+      <h2>What a prompt<br/> <em>cannot enforce.</em></h2>
       <div>
-        <h2>Try it <em>in Python.</em></h2>
-        <p>Wrap your own merge function. With <code>@gate</code> alone, you approve in the terminal. Use the <a href="/runtime/">runtime</a> for approvals that survive a crash.</p>
-        <a class="byline" href={links.docs + '/docs/quickstart'}>Read the quickstart <Glyph name="up"/></a>
+        <dl class="does">
+          <div><dt>Blocked</dt><dd>Unsafe tool calls stop before they run: database deletes, payments, file writes. <a href="/gate/">Try the Gate</a></dd></div>
+          <div><dt>Held</dt><dd>Risky actions wait for a person. The wait survives a restart. <a href="/runtime/">Runtime</a></dd></div>
+          <div><dt>Capped</dt><dd>Tokens and dollars are capped per run, counted from the run's own event log.</dd></div>
+          <div><dt>Recorded</dt><dd>Every decision goes to an audit trail. Approvals are signed and hash-chained.</dd></div>
+          <div><dt>Resumed</dt><dd>A crashed run picks up from its last checkpoint.</dd></div>
+          <div><dt>Checked</dt><dd>What an agent reads and writes passes deterministic checks. <a href="/guardrails/">Guardrails</a></dd></div>
+        </dl>
+        <p class="also">Run it yourself, or use <a href="/cloud/">JamJet Cloud</a>, the hosted version for a team. Also from JamJet: <a href="/engram/">Engram</a>, memory for agents, and the <a href={links.adk}>Agent Kit</a> for building them.</p>
       </div>
-      <figure>
-        <figcaption>merge.py <span>Terminal prompt</span></figcaption>
-        <pre><code><b>from</b> jamjet <b>import</b> gate
-
-<span>@gate("github.merge", require_approval=True)</span>
-<b>def</b> merge_pr(repo: str, pr: int) -&gt; str:
-    <b>return</b> github.merge(repo, pr)</code></pre>
-      </figure>
     </div>
   </section>
 
   <section class="inside wrap">
-    <div class="label"><i></i> The parts</div>
-    <div class="chapter">
-      <h2>What it is<br/> <em>made of.</em></h2>
-      <dl class="parts">
-        <div><dt><a href="/runtime/">Runtime</a></dt><dd>The engine. It keeps a run and its pending approvals across a crash.</dd></div>
-        <div><dt><a href="/guardrails/">Guardrails</a></dt><dd>Deterministic checks on what an agent reads and writes.</dd></div>
-        <div><dt><a href="/cloud/">Cloud</a></dt><dd>The hosted version, for a team.</dd></div>
-      </dl>
+    <div class="label"><i></i> Try it</div>
+    <div class="chapter sample">
+      <div>
+        <h2>Try it<br/> <em>in a minute.</em></h2>
+        <p>No API key, no Docker, no account. The model is mocked and the policy check is the SDK's own. Two more demos run the same way: <code>jamjet demo approval</code> and <code>jamjet demo budget-cap</code>.</p>
+        <p>Then wrap your own function. With <code>@gate</code> alone, you approve in the terminal. Use the <a href="/runtime/">runtime</a> for approvals that survive a crash.</p>
+        <a class="byline" href={links.docs + '/docs/quickstart'}>Read the quickstart <Glyph name="up"/></a>
+        <a class="byline" href={links.videos}>Watch it built, in two short videos <Glyph name="up"/></a>
+      </div>
+      <div class="figures">
+        <figure>
+          <figcaption>Terminal <span>Output shortened</span></figcaption>
+          <pre><code><b>$</b> pip install jamjet
+<b>$</b> jamjet demo unsafe-tool-call
+  database.delete_all_customers(&#123;'reason': 'cleanup old records'&#125;)
+<span>Decision: BLOCKED</span>
+Reason:   tool name matches blocked pattern '*delete*'
+  executed:    false</code></pre>
+        </figure>
+        <figure>
+          <figcaption>merge.py <span>Terminal prompt</span></figcaption>
+          <pre><code><b>from</b> jamjet <b>import</b> gate
+
+<span>@gate("github.merge", require_approval=True)</span>
+<b>def</b> merge_pr(repo: str, pr: int) -&gt; str:
+    <b>return</b> github.merge(repo, pr)</code></pre>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -150,7 +169,7 @@ const homeLd = {
   .start { gap: 20px; }
   .start :global(.install) { border: 1px solid #928e82; border-radius: 4px; background: #fcfbf4cb; }
   .start a { font: 500 13px/1.4 var(--sans); color: #45463b; text-decoration: none; white-space: nowrap; }
-  .start a:hover, .notes a:hover, .sample a:hover, .parts a:hover, .field a:hover span { color: var(--red); text-decoration: underline; }
+  .start a:hover, .notes a:hover, .sample a:hover, .does a:hover, .also a:hover, .field a:hover span { color: var(--red); text-decoration: underline; }
   .start a span { margin: 0 3px; }
   .motion { position: absolute; right: 0; bottom: 18px; width: 36px; height: 36px; border-radius: 50%; background: #fcfbf4e0; border: 1px solid #3a3a3340; display: grid; place-items: center; }
   .motion:hover { background: white; }
@@ -158,6 +177,7 @@ const homeLd = {
   .motion[aria-pressed=true] i { width: 0; height: 0; margin-left: 3px; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent #2c2c26; }
   .fits { margin-top: 30px; font: 400 15px/1.6 var(--sans); color: #4a4a42; text-wrap: pretty; }
   .fits a { color: var(--red); font-weight: 600; white-space: nowrap; }
+  .fits strong { color: #191915; font-weight: 600; }
   .inside { padding: 76px 0 88px; border-bottom: 1px solid var(--rule); }
   .inside.last { border-bottom: 0; }
   .cover + .inside { padding-top: 84px; }
@@ -169,6 +189,9 @@ const homeLd = {
   .chapter p { font: 400 18px/1.6 var(--sans); color: #383832; letter-spacing: -.014em; margin-bottom: 1.1em; }
   .byline { display: inline-flex; gap: 8px; font: 600 15px/1.5 var(--sans); color: var(--red); text-decoration: none; }
   .sample h2 { margin-bottom: 22px; }
+  .sample .byline { display: flex; }
+  .sample .byline + .byline { margin-top: 8px; }
+  .figures { display: grid; gap: 22px; min-width: 0; align-self: start; }
   .sample p { max-width: 40ch; font-size: 17px; }
   .sample p code { font-size: .92em; }
   figure { align-self: start; border: 1px solid var(--rule); background: #fffdf6a6; min-width: 0; }
@@ -176,11 +199,12 @@ const homeLd = {
   figcaption span { color: #595948; }
   pre { padding: 28px 24px; font-size: clamp(13px, 1.02vw, 15px); line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
   pre span { color: var(--red); font-weight: bold; }
-  .parts > div { display: grid; grid-template-columns: 9.5em 1fr; gap: 16px; padding: 18px 0; border-top: 1px solid var(--rule); align-items: baseline; }
-  .parts > div:first-child { border-top: 0; padding-top: 6px; }
-  .parts dt { font-size: 27px; line-height: 1.2; letter-spacing: -.03em; }
-  .parts dt a { text-decoration: none; }
-  .parts dd, .field span { font: 400 17px/1.5 var(--sans); color: #383832; letter-spacing: -.012em; }
+  .does > div { display: grid; grid-template-columns: 7.2em 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--rule); align-items: baseline; }
+  .does > div:first-child { border-top: 0; padding-top: 6px; }
+  .does dt { font-size: 26px; line-height: 1.2; letter-spacing: -.03em; }
+  .does dd, .field span { font: 400 17px/1.5 var(--sans); color: #383832; letter-spacing: -.012em; }
+  .does dd a { color: var(--red); font-weight: 600; text-decoration: none; white-space: nowrap; margin-left: .2em; }
+  .chapter .also { margin: 26px 0 0; padding-top: 22px; border-top: 1px solid var(--rule); font-size: 16px; }
   .field { list-style: none; }
   .field li a:not(.byline) { display: grid; grid-template-columns: 4.4em 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--rule); text-decoration: none; align-items: baseline; }
   .field li:first-child a { border-top: 0; padding-top: 6px; }
@@ -219,6 +243,6 @@ const homeLd = {
     h2 { font-size: 40px; }
     pre { padding: 19px 12px; font-size: clamp(10px, 3vw, 14px); }
     figcaption { padding: 12px; font-size: 12px; }
-    .parts > div { grid-template-columns: 1fr; gap: 4px; }
+    .does > div { grid-template-columns: 1fr; gap: 2px; }
   }
 </style>

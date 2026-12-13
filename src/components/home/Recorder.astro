@@ -41,8 +41,11 @@ function wave(from: number, to: number) {
         <path class="break" d="M352 50H510" fill="none" stroke="#ff7356" stroke-dasharray="4 4" stroke-width="2"/>
       </svg>
       <svg class="played" viewBox="0 0 1080 100" preserveAspectRatio="none"><path d={wave(644,1080)} stroke="currentColor" stroke-width="2"/></svg>
+      <span class="call ok" style="left:11%"><span><b>fs.read</b> allowed</span></span>
+      <span class="call no" style="left:24%"><span><b>db.drop_table</b> blocked</span></span>
       <span class="needle"><i></i></span>
     </div>
+    <p class="sr">Earlier in this demo run, fs.read was allowed and db.drop_table was blocked.</p>
     <div class="controls">
       <div class="tool">
         <div class="stamp" aria-hidden="true">Held</div>
@@ -136,6 +139,13 @@ function wave(from: number, to: number) {
   .tape { position: relative; background: #121310; color: var(--light); border-radius: 4px; border: 1px solid #080806; box-shadow: 0 1px 0 #3e3e38, inset 0 3px 9px #0009; }
   .tape svg { width: 100%; height: 90px; }
   .future { color: #696a61; }
+  /* Earlier calls on the same tape, so the visitor sees all three verdicts: allowed, blocked, held. */
+  .call { position: absolute; top: 0; bottom: 0; display: flex; align-items: flex-start; padding: 6px 0; border-left: 1px solid; font: 10.5px/1 var(--mono); white-space: nowrap; pointer-events: none; }
+  .call span { padding: 3px 5px; background: #121310e0; }
+  .call b { font-weight: 500; color: #e9e7dc; margin-right: .45em; }
+  .call.ok { color: #87d2a0; }
+  .call.no { color: #ff927a; align-items: flex-end; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .needle { position: absolute; left: 59.3%; width: 2px; top: -3px; bottom: -3px; background: currentColor; box-shadow: 0 0 10px currentColor; }
   .needle::before, .needle::after { content: ''; position: absolute; left: -5px; top: 0; border: 6px solid transparent; border-top: 7px solid currentColor; }
   .needle::after { top: auto; bottom: 0; transform: rotate(180deg); }
@@ -192,6 +202,9 @@ function wave(from: number, to: number) {
     .reset { margin-left: auto; font-size: 11px; gap: 4px; }
     .vent { display: none; }
     .tape svg { height: 65px; }
+    .call { font-size: 9px; padding: 3px 0; }
+    .call span { padding: 2px 3px; display: grid; gap: 2px; }
+    .call b { margin: 0; }
     .controls { margin-top: 18px; gap: 15px; }
     .keys { gap: 7px; }
     .keys button { flex: auto; padding: 0 6px; font-size: 13px; gap: 5px; white-space: nowrap; }
