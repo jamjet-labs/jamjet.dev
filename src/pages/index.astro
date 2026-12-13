@@ -56,36 +56,43 @@ const homeLd = {
       </div>
     </div>
     <div class="wrap"><Recorder/></div>
-    <p class="wrap fits"><strong>Keep the agent framework you have.</strong> JamJet sits underneath Claude Code, MCP clients, the OpenAI Agents SDK, LangChain, CrewAI, Google ADK or your own code. There are Python and TypeScript SDKs, a CLI, and Java and Spring integrations. <a href={links.docs}>Read the docs</a></p>
+    <p class="wrap fits"><strong>Keep the agent framework you have.</strong> JamJet sits underneath Claude Code, MCP clients, the OpenAI Agents SDK, LangChain, CrewAI, Google ADK or your own code. There are Python and TypeScript SDKs, a CLI, and a runtime that runs inside the JVM. <a href={links.docs}>Read the docs</a></p>
   </section>
 
   <section class="inside wrap" id="inside">
-    <div class="label"><i></i> Inside the runtime</div>
+    <div class="label"><i></i> What it does</div>
     <div class="chapter">
-      <h2>What survives<br/> <em>the crash?</em></h2>
-      <div class="notes">
-        <p>Suppose my agent asks to merge a pull request. I can set a policy to allow the call, block it before it runs, or wait for a person.</p>
-        <p><a href="/runtime/">JamJet Runtime</a> records the approval request as an event. Kill the process, start it again, and the same request is waiting. When I approve, the run finishes.</p>
-        <p>A reviewer can check the <a href={links.spec}>AgentBoundary v0.1</a> receipt by recomputing the SHA-256 hash of its canonical JSON.</p>
-        <a class="byline" href="/gate/">Test a tool call against the live policy engine <Glyph name="arrow"/></a>
-      </div>
+      <h2>What a prompt<br/> <em>cannot enforce.</em></h2>
+      <dl class="does">
+        <div><dt>Blocked</dt><dd>Unsafe tool calls stop before they run: database deletes, payments, file writes. <a href="/gate/">Try the Gate</a></dd></div>
+        <div><dt>Held</dt><dd>Risky actions wait for a person. The runtime records the request as an event, so the wait survives a restart. <a href="/runtime/">Runtime</a></dd></div>
+        <div><dt>Capped</dt><dd>Tokens and dollars are capped per run, counted from the run's own event log.</dd></div>
+        <div><dt>Recorded</dt><dd>Every decision goes to an audit trail. Approvals are signed and hash-chained.</dd></div>
+        <div><dt>Resumed</dt><dd>A crashed run picks up from its last checkpoint.</dd></div>
+        <div><dt>Checked</dt><dd>What an agent reads and writes passes deterministic checks. <a href="/guardrails/">Guardrails</a></dd></div>
+      </dl>
     </div>
   </section>
 
   <section class="inside wrap">
-    <div class="label"><i></i> What it does</div>
+    <div class="label"><i></i> For the reviewer</div>
     <div class="chapter">
-      <h2>What a prompt<br/> <em>cannot enforce.</em></h2>
+      <h2>Why not<br/> <em>just logs?</em></h2>
       <div>
-        <dl class="does">
-          <div><dt>Blocked</dt><dd>Unsafe tool calls stop before they run: database deletes, payments, file writes. <a href="/gate/">Try the Gate</a></dd></div>
-          <div><dt>Held</dt><dd>Risky actions wait for a person. The wait survives a restart. <a href="/runtime/">Runtime</a></dd></div>
-          <div><dt>Capped</dt><dd>Tokens and dollars are capped per run, counted from the run's own event log.</dd></div>
-          <div><dt>Recorded</dt><dd>Every decision goes to an audit trail. Approvals are signed and hash-chained.</dd></div>
-          <div><dt>Resumed</dt><dd>A crashed run picks up from its last checkpoint.</dd></div>
-          <div><dt>Checked</dt><dd>What an agent reads and writes passes deterministic checks. <a href="/guardrails/">Guardrails</a></dd></div>
+        <table class="versus">
+          <thead><tr><th scope="col">Logs</th><th scope="col">JamJet receipts</th></tr></thead>
+          <tbody>
+            <tr><td>What happened, after the fact</td><td>Whether the action was allowed, before it ran</td></tr>
+            <tr><td>No hash to check</td><td>A SHA-256 hash anyone can recompute</td></tr>
+            <tr><td>Whatever shape the app chose</td><td>One open schema, <a href={links.spec}>AgentBoundary v0.1</a></td></tr>
+            <tr><td>Written by the agent's own code</td><td>Written at the gate, outside the agent</td></tr>
+          </tbody>
+        </table>
+        <p class="also">Tracing tools show what an agent did. JamJet decides what it may do, and writes the receipt either way.</p>
+        <dl class="open">
+          <div><dt>FINOS</dt><dd>We wrote mitigation mi-24, Human-in-the-Loop Action Approval Gate, for the FINOS AI Governance Framework. FINOS merged it in October 2026. <a href={links.finos}>Read mi-24</a></dd></div>
+          <div><dt>Microsoft</dt><dd>We checked Microsoft's Agent Governance Toolkit against AgentBoundary and proposed three audit fields. Microsoft merged them in May 2026. <a href={links.agt}>See the change</a></dd></div>
         </dl>
-        <p class="also">Run it yourself, or use <a href="/cloud/">JamJet Cloud</a>, the hosted version for a team. Also from JamJet: <a href="/engram/">Engram</a>, memory for agents, and the <a href={links.adk}>Agent Kit</a> for building them.</p>
       </div>
     </div>
   </section>
@@ -97,7 +104,9 @@ const homeLd = {
         <h2>Try it<br/> <em>in a minute.</em></h2>
         <p>No API key, no Docker, no account. The model is mocked and the policy check is the SDK's own. Two more demos run the same way: <code>jamjet demo approval</code> and <code>jamjet demo budget-cap</code>.</p>
         <p>Then wrap your own function. With <code>@gate</code> alone, you approve in the terminal. Use the <a href="/runtime/">runtime</a> for approvals that survive a crash.</p>
+        <p>On the JVM, the runtime sits inside your process. A step that finished is not run again after a crash.</p>
         <a class="byline" href={links.docs + '/docs/quickstart'}>Read the quickstart <Glyph name="up"/></a>
+        <a class="byline" href={links.java}>Get the Java runtime <Glyph name="up"/></a>
         <a class="byline" href={links.videos}>Watch it built, in two short videos <Glyph name="up"/></a>
       </div>
       <div class="figures">
@@ -111,13 +120,59 @@ Reason:   tool name matches blocked pattern '*delete*'
   executed:    false</code></pre>
         </figure>
         <figure>
-          <figcaption>merge.py <span>Terminal prompt</span></figcaption>
+          <figcaption>merge.py <span>Python</span></figcaption>
           <pre><code><b>from</b> jamjet <b>import</b> gate
 
 <span>@gate("github.merge", require_approval=True)</span>
 <b>def</b> merge_pr(repo: str, pr: int) -&gt; str:
     <b>return</b> github.merge(repo, pr)</code></pre>
         </figure>
+        <figure>
+          <figcaption>ResearchAgent.java <span>Java 21</span></figcaption>
+          <pre><code><span>@DurableAgent</span>
+<b>public class</b> ResearchAgent &#123;
+    <b>public</b> String search(String topic) &#123;
+        <b>return</b> DurabilityContext.current()
+            .replayOrExecute("search",
+                () -&gt; searchClient.query(topic));
+    &#125;
+&#125;</code></pre>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="inside wrap">
+    <div class="label"><i></i> The ecosystem</div>
+    <h2 class="wide">The rest of <em>JamJet.</em></h2>
+    <div class="eco">
+      <div>
+        <h3>Run agents</h3>
+        <dl>
+          <dt><a href="/runtime/">Runtime</a></dt><dd>The engine. A Rust core with a Python SDK.</dd>
+          <dt><a href={links.adk}>Agent Kit</a></dt><dd>Write an agent in Python or Java. It runs on the runtime.</dd>
+          <dt><a href={links.java}>Java runtime</a></dt><dd>The runtime inside your JVM process. Java 21, no sidecar.</dd>
+          <dt><a href="/cloud/">JamJet Cloud</a></dt><dd>The hosted version, for a team.</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>Control actions</h3>
+        <dl>
+          <dt><a href="/guardrails/">Guardrails</a></dt><dd>Deterministic checks on what an agent reads and writes.</dd>
+          <dt><a href={links.policy}>Policy adapters</a></dt><dd>One policy file for a Claude Code hook, an MCP shim, an OpenAI Agents SDK guardrail and a CLI.</dd>
+          <dt><a href="/gate/">The Gate</a></dt><dd>A playground. Type a tool call and the policy engine judges it.</dd>
+          <dt><a href={links.spec}>AgentBoundary</a></dt><dd>The open spec for action receipts, with a conformance suite.</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>Around it</h3>
+        <dl>
+          <dt><a href="/engram/">Engram</a></dt><dd>Memory for agents: temporal facts, conflict detection, hybrid retrieval.</dd>
+          <dt><a href={links.examples}>Examples</a></dt><dd>A venue-booking agent built one step at a time, with videos.</dd>
+          <dt><a href={links.a2a}>A2A SDK</a></dt><dd>A standalone Rust SDK for the A2A protocol.</dd>
+          <dt><a href="/research/">Research</a></dt><dd>Running multi-agent experiments with built-in evaluation.</dd>
+          <dt><a href={links.jvmMemory}>JVM memory comparison</a></dt><dd>An independent comparison of memory libraries for JVM agents.</dd>
+        </dl>
       </div>
     </div>
   </section>
@@ -169,7 +224,7 @@ Reason:   tool name matches blocked pattern '*delete*'
   .start { gap: 20px; }
   .start :global(.install) { border: 1px solid #928e82; border-radius: 4px; background: #fcfbf4cb; }
   .start a { font: 500 13px/1.4 var(--sans); color: #45463b; text-decoration: none; white-space: nowrap; }
-  .start a:hover, .notes a:hover, .sample a:hover, .does a:hover, .also a:hover, .field a:hover span { color: var(--red); text-decoration: underline; }
+  .start a:hover, .notes a:hover, .sample a:hover, .does a:hover, .field a:hover span { color: var(--red); text-decoration: underline; }
   .start a span { margin: 0 3px; }
   .motion { position: absolute; right: 0; bottom: 18px; width: 36px; height: 36px; border-radius: 50%; background: #fcfbf4e0; border: 1px solid #3a3a3340; display: grid; place-items: center; }
   .motion:hover { background: white; }
@@ -204,7 +259,23 @@ Reason:   tool name matches blocked pattern '*delete*'
   .does dt { font-size: 26px; line-height: 1.2; letter-spacing: -.03em; }
   .does dd, .field span { font: 400 17px/1.5 var(--sans); color: #383832; letter-spacing: -.012em; }
   .does dd a { color: var(--red); font-weight: 600; text-decoration: none; white-space: nowrap; margin-left: .2em; }
-  .chapter .also { margin: 26px 0 0; padding-top: 22px; border-top: 1px solid var(--rule); font-size: 16px; }
+  .chapter .also { margin: 22px 0 0; font-size: 16px; }
+  .versus { width: 100%; border-collapse: collapse; font: 400 16px/1.45 var(--sans); letter-spacing: -.012em; }
+  .versus th { text-align: left; padding: 0 16px 12px 0; font: 400 24px/1.2 var(--font-body); letter-spacing: -.03em; width: 50%; }
+  .versus th:first-child, .versus td:first-child { color: #6d6c62; }
+  .versus td { padding: 13px 16px 13px 0; border-top: 1px solid var(--rule); vertical-align: top; color: #24241f; }
+  .versus a:hover, .open a:hover, .eco a:hover { color: var(--red); }
+  .open { margin-top: 34px; }
+  .open > div { display: grid; grid-template-columns: 7.2em 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--rule); align-items: baseline; }
+  .open dt { font-size: 22px; line-height: 1.2; letter-spacing: -.03em; }
+  .open dd { font: 400 16px/1.5 var(--sans); color: #383832; letter-spacing: -.012em; }
+  .open dd a { color: var(--red); font-weight: 600; text-decoration: none; white-space: nowrap; margin-left: .2em; }
+  h2.wide { margin-bottom: 40px; }
+  .eco { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 5%; }
+  .eco h3 { font: 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #6d6c62; padding-bottom: 12px; border-bottom: 1px solid #191915; }
+  .eco dt { margin-top: 16px; font-size: 23px; line-height: 1.25; letter-spacing: -.03em; }
+  .eco dt a { text-decoration: none; }
+  .eco dd { margin-top: 3px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); font: 400 15px/1.5 var(--sans); color: #45453d; letter-spacing: -.01em; }
   .field { list-style: none; }
   .field li a:not(.byline) { display: grid; grid-template-columns: 4.4em 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--rule); text-decoration: none; align-items: baseline; }
   .field li:first-child a { border-top: 0; padding-top: 6px; }
@@ -224,6 +295,7 @@ Reason:   tool name matches blocked pattern '*delete*'
     .start a { display: none; }
     .opening p { max-width: 55%; }
     .chapter { grid-template-columns: 1fr; gap: 28px; }
+    .eco { grid-template-columns: 1fr; gap: 34px; }
     h2 br { display: none; }
     .sample p, .notes { max-width: none; }
     .scene { height: 520px; }
@@ -243,6 +315,8 @@ Reason:   tool name matches blocked pattern '*delete*'
     h2 { font-size: 40px; }
     pre { padding: 19px 12px; font-size: clamp(10px, 3vw, 14px); }
     figcaption { padding: 12px; font-size: 12px; }
-    .does > div { grid-template-columns: 1fr; gap: 2px; }
+    .does > div, .open > div { grid-template-columns: 1fr; gap: 2px; }
+    .versus { font-size: 15px; }
+    .versus th { font-size: 20px; }
   }
 </style>
