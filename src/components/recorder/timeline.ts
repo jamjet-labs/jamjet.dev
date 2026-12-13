@@ -10,7 +10,7 @@
   demo run, not customer telemetry. It tells JamJet's three beats in one thread:
     durability  — the Analyze worker crashes and the scheduler resumes it
     control     — a destructive call is blocked; a merge waits for human approval
-    audit       — the approved action is signed into a verifiable receipt
+    audit       — the approved action is written to a receipt with a hash anyone can check
 */
 
 export const DURATION = 9000; // ms — reads as "00:09" in the timecode
@@ -42,7 +42,7 @@ const CRASH_AT = 3000;
 const RECLAIM_AT = 3620;
 const RECOVER_AT = 4200;
 
-// The signed action that completes the run
+// The approved action that completes the run
 const APPROVAL_AT = 5760; // merge requires approval
 const APPROVED_AT = 6340; // human approves
 const RECEIPT_START = 6520; // receipt begins streaming
@@ -153,7 +153,7 @@ function dotPosition(t: number): { visible: boolean; x: number; y: number } {
 
 function statusFor(t: number): { text: string; tone: 'neutral' | 'error' | 'success' } {
   if (t >= COMPLETE_AT) return { text: 'completed · 0 events lost', tone: 'success' };
-  if (t >= APPROVED_AT) return { text: 'approved · signing receipt', tone: 'success' };
+  if (t >= APPROVED_AT) return { text: 'approved · hashing receipt', tone: 'success' };
   if (t >= APPROVAL_AT) return { text: 'github.merge · awaiting approval', tone: 'neutral' };
   if (t >= RECOVER_AT) return { text: 'resumed from checkpoint', tone: 'neutral' };
   if (t >= RECLAIM_AT) return { text: 'lease reclaimed · resuming', tone: 'neutral' };
