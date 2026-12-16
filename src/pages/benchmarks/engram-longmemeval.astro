@@ -4,17 +4,18 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 const compareLd = {
   "@context": "https://schema.org",
   "@type": "Article",
-  "headline": "LongMemEval-S Leaderboard — Engram vs Chronos, Mastra, OMEGA, Zep",
-  "description": "Engram v0.1.0 on LongMemEval-S 500q with the official judge, alongside Chronos, Mastra, OMEGA, and Zep on accuracy + license + MCP + local.",
+  "headline": "LongMemEval-S Leaderboard — Engram vs Chronos, Mastra, OMEGA, WARM, Zep",
+  "description": "Engram v0.1.0 on LongMemEval-S 500q with the official judge, alongside Chronos, Mastra, OMEGA, WARM, and Zep on accuracy + license + MCP + local.",
   "datePublished": "2026-05-09",
+  "dateModified": "2026-12-16",
   "author": { "@type": "Person", "name": "Sunil Prakash" },
   "publisher": { "@type": "Organization", "name": "JamJet" },
 };
 ---
 
 <BaseLayout
-  title="LongMemEval-S Leaderboard — Engram vs Chronos, Mastra, OMEGA, Zep · JamJet Benchmarks"
-  description="Engram v0.1.0 on LongMemEval-S 500q with the official judge, alongside Chronos, Mastra, OMEGA, and Zep on accuracy + license + MCP + local."
+  title="LongMemEval-S Leaderboard — Engram vs Chronos, Mastra, OMEGA, WARM, Zep · JamJet Benchmarks"
+  description="Engram v0.1.0 on LongMemEval-S 500q with the official judge, alongside Chronos, Mastra, OMEGA, WARM, and Zep on accuracy + license + MCP + local."
   canonical="https://jamjet.dev/benchmarks/engram-longmemeval/"
 >
 <Fragment slot="head">
@@ -32,15 +33,15 @@ const compareLd = {
       LongMemEval-S is the standard 500-question evaluation for long-form agent memory. The numbers
       below come from each system's published methodology, judged by the LongMemEval official
       gpt-4o-mini judge. Engram v0.1.0 &mdash; the open-source memory layer in
-      <a href="https://github.com/jamjet-labs/engram">jamjet-labs/engram</a> &mdash; lands fifth of
-      five on raw accuracy. The matrix below shows why that isn't the whole story.
+      <a href="https://github.com/jamjet-labs/engram">jamjet-labs/engram</a> &mdash; lands sixth of
+      six on raw accuracy. The matrix below shows why that isn't the whole story.
     </p>
     <p class="lb-intro">
       Raw accuracy is one axis. Engram is also Apache 2.0, runs against any OpenAI-compatible model
       (including local ones), is MCP-native, and self-hosts on SQLite. Each axis is a real engineering
       decision criterion &mdash; not all of them are visible in a single accuracy number.
     </p>
-    <p class="last-updated">Last updated 2026-05-09</p>
+    <p class="last-updated">Last updated 2026-12-16</p>
   </header>
 
   <section class="lb-section">
@@ -92,6 +93,15 @@ const compareLd = {
           </tr>
           <tr>
             <td>4</td>
+            <td><strong>WARM 0.6.5</strong></td>
+            <td>84.4%<sup>&dagger;</sup></td>
+            <td>500</td>
+            <td>gpt-4o-mini official</td>
+            <td>GPT-4o</td>
+            <td><a href="https://github.com/writerslogic/warm/blob/0e47147c/benchmarks/results/longmemeval_500_official_v1.json">github.com/writerslogic/warm</a></td>
+          </tr>
+          <tr>
+            <td>5</td>
             <td><strong>Zep / Graphiti</strong></td>
             <td>71.2%</td>
             <td>500</td>
@@ -100,7 +110,7 @@ const compareLd = {
             <td><a href="https://arxiv.org/abs/2501.13956">arXiv 2501.13956</a></td>
           </tr>
           <tr class="lb-engram-row">
-            <td>5</td>
+            <td>6</td>
             <td><strong>Engram v0.1.0</strong></td>
             <td><strong>64.6%</strong></td>
             <td>500</td>
@@ -114,6 +124,13 @@ const compareLd = {
     <p class="lb-note">
       <sup>*</sup> OMEGA reports 95.4% task-averaged (mean of per-category scores) as its headline figure;
       93.2% is the raw count (466/500). We cite the raw count for direct comparability with other rows.
+    </p>
+    <p class="lb-note">
+      <sup>&dagger;</sup> WARM's 84.4% (422/500) comes from one run with a frozen configuration, tuned on
+      100 of the 500 questions. It scored 83.5% on the other 400. A later configuration with GPT-5-mini
+      averages 93.2% over three runs, but it was chosen after seeing all 500 results, so we do not rank it.
+      We recounted the published judge labels and did not rerun the benchmark. Details are in the{' '}
+      <a href="https://github.com/jamjet-labs/engram/issues/12">submission</a>.
     </p>
     <p class="lb-note">
       <strong>AgentMemory excluded:</strong> AgentMemory publishes 96.2% on LongMemEval-S and is a strong
@@ -172,6 +189,15 @@ const compareLd = {
             <td>(not documented &mdash; single-user local design; no per-tenant API surface found)</td>
           </tr>
           <tr>
+            <td><strong>WARM 0.6.5</strong></td>
+            <td>84.4%</td>
+            <td>Apache 2.0</td>
+            <td>GPT-4o</td>
+            <td>Yes &mdash; first-party MCP server (warm-mcp)</td>
+            <td>Partial &mdash; storage and retrieval run locally; the benchmark run used OpenAI models for reading and judging</td>
+            <td>Partial &mdash; the HTTP server keeps one store per tenant, with optional per-tenant keys; the MCP server uses one shared namespace by default</td>
+          </tr>
+          <tr>
             <td><strong>Zep / Graphiti</strong></td>
             <td>71.2%</td>
             <td>Graphiti: Apache 2.0 &middot; Zep: commercial</td>
@@ -204,8 +230,9 @@ const compareLd = {
       per-tenant isolation by default. If your constraint is &ldquo;highest raw accuracy regardless
       of cost or deployment shape,&rdquo; pick Chronos, Mastra, or OMEGA. If your constraint is
       &ldquo;the open-source memory system that runs in our VPC, doesn't lock us into a frontier
-      model, ships per-tenant isolation by default, and speaks MCP today,&rdquo; Engram is the
-      system on that axis. We publish our number with the official judge, the methodology, and the
+      model, ships per-tenant isolation by default, and speaks MCP today,&rdquo; Engram is
+      built for that. WARM is also Apache 2.0, self-hosted and MCP-native, and scores higher, so compare
+      the two on tenant isolation and reader model. We publish our number with the official judge, the methodology, and the
       reproduction script &mdash; submit yours.
     </p>
   </section>
